@@ -7,5 +7,60 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Phase 0 baseline schema. Domain models (Category, SubCategory, Product, User)
-// will be added in Phase 1 (HU-01).
+enum Role {
+  admin
+  manager
+}
+
+model Category {
+  id            Int           @id @default(autoincrement())
+  code          String        @unique @db.VarChar(50)
+  name          String        @db.VarChar(120)
+  subCategories SubCategory[]
+  createdAt     DateTime      @default(now()) @db.Timestamptz
+  updatedAt     DateTime      @updatedAt @db.Timestamptz
+
+  @@map("categories")
+}
+
+model SubCategory {
+  id         Int       @id @default(autoincrement())
+  code       String    @unique @db.VarChar(50)
+  name       String    @db.VarChar(120)
+  categoryId Int
+  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  products   Product[]
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+  updatedAt  DateTime  @updatedAt @db.Timestamptz
+
+  @@index([categoryId])
+  @@map("sub_categories")
+}
+
+model Product {
+  id             Int         @id @default(autoincrement())
+  sourceId       Int?
+  upcDescription String      @db.VarChar(255)
+  upcCode        String      @unique @db.VarChar(12)
+  subCategoryId  Int
+  subCategory    SubCategory @relation(fields: [subCategoryId], references: [id], onDelete: Restrict)
+  dateAdded      DateTime    @db.Timestamptz
+  updatedDate    DateTime    @db.Timestamptz
+  addedBy        String      @db.VarChar(120)
+  modifiedBy     String      @db.VarChar(120)
+
+  @@index([subCategoryId])
+  @@index([upcDescription])
+  @@map("products")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique @db.VarChar(150)
+  passwordHash String   @db.VarChar(255)
+  role         Role
+  createdAt    DateTime @default(now()) @db.Timestamptz
+  updatedAt    DateTime @updatedAt @db.Timestamptz
+
+  @@map("users")
+}
