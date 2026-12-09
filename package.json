@@ -13,6 +13,7 @@
     "build:api": "pnpm --filter @upc/api build",
     "build:web": "pnpm --filter @upc/web build",
     "test": "pnpm --filter @upc/api test",
+    "test:e2e": "pnpm --filter @upc/web test:e2e",
     "db:generate": "pnpm --filter @upc/api prisma:generate",
     "db:migrate": "pnpm --filter @upc/api db:migrate",
     "db:seed": "pnpm --filter @upc/api db:seed"

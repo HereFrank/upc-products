@@ -4,6 +4,7 @@ node_modules/
 # Build & test outputs
 dist/
 .next/
+.next-*/
 out/
 coverage/
 *.tsbuildinfo
@@ -21,3 +22,9 @@ odd/
 .env.local
 .env.*.local
 !.env.example
+
+# Playwright E2E artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
