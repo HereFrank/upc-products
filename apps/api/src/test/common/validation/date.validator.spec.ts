@@ -1,4 +1,4 @@
-import { formatUtcIso, parseStrictUtcIsoDate } from './date.validator';
+import { formatUtcIso, parseStrictUtcIsoDate } from '../../../common/validation/date.validator';
 
 describe('date.validator', () => {
   describe('parseStrictUtcIsoDate', () => {

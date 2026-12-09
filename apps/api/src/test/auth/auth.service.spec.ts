@@ -3,10 +3,10 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { Role } from '@prisma/client';
 import { hash } from 'bcryptjs';
-import { PrismaService } from '../prisma/prisma.service';
-import { AuthService } from './auth.service';
-import type { JwtPayload } from './auth.types';
-import { getJwtExpiresIn, getJwtSecret } from './jwt.config';
+import { PrismaService } from '../../prisma/prisma.service';
+import { AuthService } from '../../auth/auth.service';
+import type { JwtPayload } from '../../auth/auth.types';
+import { getJwtExpiresIn, getJwtSecret } from '../../auth/jwt.config';
 
 interface MockUserRecord {
   id: number;

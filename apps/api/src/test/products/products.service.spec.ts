@@ -5,9 +5,9 @@ import {
 } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { Prisma, Role } from '@prisma/client';
-import type { AuthenticatedUser } from '../auth/auth.types';
-import { PrismaService } from '../prisma/prisma.service';
-import { ProductsService } from './products.service';
+import type { AuthenticatedUser } from '../../auth/auth.types';
+import { PrismaService } from '../../prisma/prisma.service';
+import { ProductsService } from '../../products/products.service';
 
 interface MockProductRecord {
   id: number;

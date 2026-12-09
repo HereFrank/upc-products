@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseProductsCsv } from './csv-import';
+import { parseProductsCsv } from '../../../common/import/csv-import';
 
 describe('csv-import', () => {
-  const csvPath = path.resolve(__dirname, '../../../../../data/productos.csv');
+  const csvPath = path.resolve(__dirname, '../../../../../../data/productos.csv');
 
   it('parses the real data/productos.csv with exact valid/rejected counts and preserves edge cases', () => {
     const csvContent = fs.readFileSync(csvPath, 'utf8');

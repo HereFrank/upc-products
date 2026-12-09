@@ -2,8 +2,8 @@ import { HttpStatus, Logger } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Test, type TestingModule } from '@nestjs/testing';
 import type { Response } from 'express';
-import { PrismaService } from '../prisma/prisma.service';
-import { HealthController } from './health.controller';
+import { PrismaService } from '../../prisma/prisma.service';
+import { HealthController } from '../../health/health.controller';
 
 const UTC_ISO_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 

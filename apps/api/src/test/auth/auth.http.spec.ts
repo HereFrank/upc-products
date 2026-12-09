@@ -15,16 +15,16 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import { Prisma, Role } from '@prisma/client';
 import { hash } from 'bcryptjs';
 import cookieParser from 'cookie-parser';
-import { AuthModule } from './auth.module';
-import type { AuthenticatedUser, JwtPayload, LoginResponse } from './auth.types';
-import { CurrentUser } from './current-user.decorator';
-import { ACCESS_TOKEN_COOKIE, getJwtSecret } from './jwt.config';
-import { JwtAuthGuard } from './jwt-auth.guard';
-import { Roles } from './roles.decorator';
-import { RolesGuard } from './roles.guard';
-import { AllExceptionsFilter } from '../common/filters/all-exceptions.filter';
-import { PrismaModule } from '../prisma/prisma.module';
-import { PrismaService } from '../prisma/prisma.service';
+import { AuthModule } from '../../auth/auth.module';
+import type { AuthenticatedUser, JwtPayload, LoginResponse } from '../../auth/auth.types';
+import { CurrentUser } from '../../auth/current-user.decorator';
+import { ACCESS_TOKEN_COOKIE, getJwtSecret } from '../../auth/jwt.config';
+import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
+import { Roles } from '../../auth/roles.decorator';
+import { RolesGuard } from '../../auth/roles.guard';
+import { AllExceptionsFilter } from '../../common/filters/all-exceptions.filter';
+import { PrismaModule } from '../../prisma/prisma.module';
+import { PrismaService } from '../../prisma/prisma.service';
 
 const TEST_JWT_SECRET =
   'test-only-configservice-jwt-secret-minimum-32-chars-ok';

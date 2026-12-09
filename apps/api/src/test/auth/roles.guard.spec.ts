@@ -1,9 +1,9 @@
 import { type ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Role } from '@prisma/client';
-import type { AuthenticatedUser } from './auth.types';
-import { ROLES_KEY, Roles } from './roles.decorator';
-import { RolesGuard } from './roles.guard';
+import type { AuthenticatedUser } from '../../auth/auth.types';
+import { ROLES_KEY, Roles } from '../../auth/roles.decorator';
+import { RolesGuard } from '../../auth/roles.guard';
 
 class TestController {
   @Roles(Role.admin)

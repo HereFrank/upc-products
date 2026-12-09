@@ -6,7 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { AllExceptionsFilter } from './all-exceptions.filter';
+import { AllExceptionsFilter } from '../../../common/filters/all-exceptions.filter';
 
 interface MockResponseState {
   statusCode: number | null;

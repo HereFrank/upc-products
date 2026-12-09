@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { PrismaService } from '../prisma/prisma.service';
-import { CategoriesService } from './categories.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { CategoriesService } from '../../categories/categories.service';
 
 describe('CategoriesService', () => {
   let service: CategoriesService;

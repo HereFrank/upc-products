@@ -6,18 +6,18 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import { Prisma, Role } from '@prisma/client';
 import { hash } from 'bcryptjs';
 import cookieParser from 'cookie-parser';
-import { AuthModule } from '../auth/auth.module';
-import type { LoginResponse } from '../auth/auth.types';
-import { CategoriesModule } from '../categories/categories.module';
-import { AllExceptionsFilter } from '../common/filters/all-exceptions.filter';
-import { PrismaModule } from '../prisma/prisma.module';
-import { PrismaService } from '../prisma/prisma.service';
-import type { ProductResponse } from './product.mapper';
-import { ProductsModule } from './products.module';
+import { AuthModule } from '../../auth/auth.module';
+import type { LoginResponse } from '../../auth/auth.types';
+import { CategoriesModule } from '../../categories/categories.module';
+import { AllExceptionsFilter } from '../../common/filters/all-exceptions.filter';
+import { PrismaModule } from '../../prisma/prisma.module';
+import { PrismaService } from '../../prisma/prisma.service';
+import type { ProductResponse } from '../../products/product.mapper';
+import { ProductsModule } from '../../products/products.module';
 import type {
   DeleteProductResponse,
   PaginatedProductsResponse,
-} from './products.service';
+} from '../../products/products.service';
 
 const TEST_JWT_SECRET =
   'test-only-products-http-jwt-secret-minimum-32-chars-ok';

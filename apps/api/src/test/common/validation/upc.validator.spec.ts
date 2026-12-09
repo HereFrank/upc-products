@@ -3,7 +3,7 @@ import {
   isValidUpcFormat,
   normalizeUpc,
   validateUpc,
-} from './upc.validator';
+} from '../../../common/validation/upc.validator';
 
 describe('upc.validator', () => {
   describe('normalizeUpc', () => {
