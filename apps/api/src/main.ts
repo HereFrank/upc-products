@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
 const DEFAULT_CORS_ORIGIN = 'http://localhost:3001';
@@ -29,6 +30,8 @@ function parsePort(rawPort?: string): number {
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
+
+  app.use(cookieParser());
 
   app.useGlobalPipes(
     new ValidationPipe({
