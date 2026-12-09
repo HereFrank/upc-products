@@ -3,7 +3,9 @@
 Sistema full-stack de gestión de catálogo de productos identificados por código **UPC-A de 12 dígitos**, con autenticación **JWT (HS256)**, control de acceso basado en roles (**RBAC**: `admin` y `manager`), auditoría derivada en servidor, healthcheck de API/BD (`GET /health`) y carga inicial idempotente desde `data/productos.csv`.
 
 > [!NOTE]
-> **Estado de pruebas (`pnpm test`):** **12 suites passed / 71 tests passed** (incluyendo cobertura HTTP + DI de seguridad, trampas del PO, RBAC, CRUD UPC-A, ETL CSV y `GET /health`).
+> **Estado de pruebas:**
+> - **Unitarias e integración API (`pnpm test`):** **12 suites passed / 71 tests passed** (cobertura HTTP + DI de seguridad, trampas del PO, RBAC, CRUD UPC-A, ETL CSV y `GET /health`).
+> - **End-to-End en navegador (`pnpm test:e2e`):** **7/7 escenarios E2E aprobados en Chromium** contra PostgreSQL + NestJS + Next.js (`apps/web/e2e/`, commit `fd2e5b3`).
 
 ---
 
@@ -118,6 +120,29 @@ pnpm build
   - **RBAC por rol:** acceso completo para `admin` vs solo lectura para `manager` (`403 Forbidden` en `POST`, `PUT`, `PATCH`, `DELETE`).
   - **ETL CSV e infraestructura:** parser RFC 4180 (`106` válidos / `14` rechazados), fechas UTC ISO-8601, filtro global `AllExceptionsFilter` con `X-Request-Id` y pruebas de `GET /health` (`200` / `503` sanitizado).
 - `pnpm build` compila tanto `@upc/api` (`nest build`) como `@upc/web` (`next build`).
+
+#### Pruebas End-to-End (Playwright en Chromium)
+
+```bash
+# Primera vez: instalar el navegador Chromium administrado por Playwright
+pnpm --filter @upc/web exec playwright install chromium
+
+# Ejecutar la auditoría E2E completa (7 escenarios en Chromium contra PostgreSQL + NestJS + Next.js)
+pnpm test:e2e
+```
+
+La suite en `apps/web/e2e/` verifica **7 escenarios E2E** de punta a punta sobre navegador real (**PostgreSQL + API NestJS + Frontend Next.js BFF**), limpiando sus registros de prueba en `beforeAll`/`afterAll` para conservar intactos los **106 productos** del seed:
+
+- **`apps/web/e2e/auth-and-security.spec.ts` (4 escenarios):**
+  - Redirección sin sesión de `/products` hacia `/login`.
+  - Respuesta `401` genérica e idéntica sin enumeración de cuentas ante correo inexistente vs contraseña incorrecta.
+  - Persistencia de sesión mediante cookie `HttpOnly` tras recarga de página manteniendo `window.localStorage` y `document.cookie` limpios, más cierre de sesión efectivo (`logout`) con bloqueo posterior de `/products`.
+  - Verificación en vivo de `GET /health` (`200` con `status: "ok"`, `api: "up"`, `database: "up"`) y rechazo de la trampa `GET /auth/login` (`404`).
+- **`apps/web/e2e/products-admin-crud.spec.ts` (2 escenarios):**
+  - Búsqueda exacta del UPC con cero a la izquierda (`010433218194`), inspección de detalle con auditoría UTC y vista `404` para ID inexistente.
+  - Validación de campos obligatorios en formulario, selección dependiente Categoría → SubCategoría (**HU-E3**), manejo de duplicado `409 Conflict` y ciclo completo **crear → editar → recargar → eliminar con modal de confirmación**.
+- **`apps/web/e2e/manager-rbac.spec.ts` (1 escenario):**
+  - Control RBAC para el rol `manager`: ocultamiento de controles de creación, edición y eliminación en la UI, bloqueo de acceso directo a `/products/new` (`403`) y rechazo `403` en los endpoints de escritura del BFF/API (`POST` y `DELETE`).
 
 ### Opcional: API contenedorizada con healthcheck (`HU-E2`), Adminer y reinicio limpio
 
@@ -314,6 +339,8 @@ Las especificaciones originales del Product Owner en `PruebaTecnica_Productos_UP
 - [`ia/prompts/01-fase-0-y-fase-1.md`](./ia/prompts/01-fase-0-y-fase-1.md) — Registro de aprobaciones de Fase 0, resolución de puerto PostgreSQL y ejecución de Fase 1.
 - [`ia/prompts/02-fase-2-extras.md`](./ia/prompts/02-fase-2-extras.md) — Autorización de Fase 2 y alcance de las historias extra (`HU-E1` a `HU-E3`).
 - [`ia/prompts/03-ajustes-finales.md`](./ia/prompts/03-ajustes-finales.md) — Reorganización de pruebas de la API en `apps/api/src/test/` y documentación del flujo `Gentle Shell` + Full Orquestación + `ODD`.
+- [`ia/prompts/04-auditoria-e2e-playwright.md`](./ia/prompts/04-auditoria-e2e-playwright.md) — Solicitud de auditoría E2E con Playwright sobre rutas críticas y confirmación del candidato (`ok si procede`).
 - [`ia/planes/00-analisis-y-plan-inicial.md`](./ia/planes/00-analisis-y-plan-inicial.md) — Auditoría completa del PDF y del CSV, más roadmap inicial.
 - [`ia/planes/01-implementacion-fase-1.md`](./ia/planes/01-implementacion-fase-1.md) — Resumen técnico de la arquitectura implementada en Fase 1 (`HU-01..HU-04`).
 - [`ia/planes/02-extras-fase-2.md`](./ia/planes/02-extras-fase-2.md) — Resumen técnico de Fase 2 (`HU-E1` suites HTTP/DI, `HU-E2` `/health` + Docker Compose, `HU-E3` selects dependientes) e historial de commits.
+- [`ia/planes/03-auditoria-e2e-playwright.md`](./ia/planes/03-auditoria-e2e-playwright.md) — Reporte técnico de la auditoría E2E en Chromium (`7/7` escenarios verificados, aislamiento de entorno, limpieza de BD y commit `fd2e5b3`).
