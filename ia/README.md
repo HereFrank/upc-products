@@ -7,13 +7,37 @@ Esta carpeta registra de forma transparente las herramientas de inteligencia art
 
 ---
 
-## 1. Herramientas utilizadas
+## 1. Herramientas y arquitectura de flujo con IA
 
-| Categoría | Herramienta / Tecnología | Rol en el flujo de trabajo |
+El desarrollo se ejecutó mediante un flujo agéntico estructurado en **Gentle Shell** con **Full Orquestación**, combinando separación estricta de responsabilidades entre modelos, ejecución paralela de lectura/verificación y disciplina **ODD** para optimizar costo, latencia y calidad técnica.
+
+### 1.1 Entorno y modo de operación
+
+- **Entorno:** `Gentle Shell` (harness **el Gentleman / Pi**).
+- **Modo de trabajo:** **Full Orquestación** — el agente orquestador coordina el ciclo completo por fases y delega unidades acotadas a subagentes especializados, manteniendo una ventana de contexto limpia para decisiones de arquitectura y revisión.
+
+### 1.2 Estrategia de modelos y optimización de costos
+
+| Rol en el flujo | Modelo / Agente | Responsabilidad y criterio de costo |
 |---|---|---|
-| **Asistente agéntico** | **Pi / Gentle Shell** (flujo agéntico estructurado con delegación y verificación) | Orquestación de tareas por fases, lectura de especificaciones, auditoría técnica, ejecución controlada y verificación independiente |
-| **Modelo de lenguaje** | **Gemini** | Razonamiento arquitectónico, detección de anti-patrones del PO, diseño de plan, implementación guiada y documentación |
-| **Entorno de ejecución** | **Node.js 22**, **pnpm 12.4.1** (monorepo workspaces) | Gestión de paquetes y scripts unificados entre API y frontend |
+| **Orquestador principal** | **Gemini Neon (High)** | Modelo de mayor capacidad de razonamiento (y mayor costo por token), reservado para planificación, auditoría crítica de requerimientos del PO, diseño arquitectónico, coordinación de tareas, verificación y toma de decisiones. |
+| **Subagente ejecutor** | **Gemini Hydrogen (High)** | Modelo delegado para implementar cada unidad de trabajo de forma acotada, operando sobre **superficies de edición explícitas** definidas por el orquestador. |
+| **Exploración en paralelo** | `gentle-ai-explore` | Subagente de solo lectura dedicado al mapeo del repositorio y verificación de archivos/contratos en paralelo sin saturar el contexto del orquestador. |
+| **Verificación independiente** | `gentle-ai-verify` | Subagente independiente encargado de ejecutar auditorías de seguridad, pruebas HTTP en vivo contra PostgreSQL y validación de cumplimiento antes de cerrar hitos críticos. |
+
+### 1.3 Metodología ODD (Organic Driven Development)
+
+`Gentle Shell` aplica **ODD (Organic Driven Development)** para equilibrar velocidad, orden y confiabilidad según el riesgo real de cada cambio:
+
+- **Dimensionamiento proporcional al riesgo:** evita ceremonias innecesarias en ajustes simples y concentra el rigor donde realmente protege el sistema.
+- **Seguimiento estructurado en tareas multi-fase:** mantiene trazabilidad de especificaciones (`S#`), unidades de trabajo (`T#`), decisiones y hallazgos durante todo el proyecto.
+- **TDD y verificación independiente selectiva:** activa ciclos estrictos de prueba previa (RED → GREEN → PRESERVE) y auditoría independiente (`gentle-ai-verify`) en áreas críticas como autenticación JWT, RBAC, validaciones UPC-A, ETL de `data/productos.csv` y endpoints públicos (`/health`).
+
+### 1.4 Stack y herramientas de ejecución
+
+| Categoría | Herramienta / Tecnología | Rol en el proyecto |
+|---|---|---|
+| **Entorno de ejecución** | **Node.js 22**, **pnpm 12.4.1** (monorepo workspaces) | Gestión de paquetes, scripts unificados y compilación entre API y frontend |
 | **Infraestructura local** | **Docker** + **PostgreSQL 16** (`docker-compose.yml`) | Base de datos relacional aislada y API opcional contenedorizada (`--profile app`) con healthcheck |
 | **Stack de aplicación** | **NestJS 11**, **Prisma ORM 6**, **Next.js 15 (App Router)**, **React 19**, **Tailwind CSS 4** | Backend REST + acceso tipado a datos + frontend con patrón BFF |
 
@@ -26,7 +50,7 @@ El uso de IA se estructuró como una herramienta dirigida por criterio humano (e
 1. **Auditoría crítica de especificaciones (`PruebaTecnica_Productos_UPC.pdf`):** Dado que las historias de usuario fueron redactadas por un Product Owner (PO) sin perfil técnico, la IA se empleó para detectar requerimientos que introducían vulnerabilidades de seguridad, inconsistencias HTTP o pérdida de integridad de datos, proponiendo alternativas alineadas con estándares de producción.
 2. **Inspección automatizada de datos (`data/productos.csv`):** Se analizaron las 120 filas de datos (121 líneas con encabezado) para identificar las 20 anomalías reales del archivo origen y definir una política estricta y auditable entre saneamiento determinístico y rechazo trazable.
 3. **Planificación arquitectónica antes de implementar:** Se definió la estructura del monorepo (`apps/api`, `apps/web`), la elección de Prisma ORM y un roadmap por fases (Fase 0 entorno, Fase 1 obligatorios `HU-01..HU-04`, Fase 2 extras `HU-E1..HU-E3`) con historial incremental de commits.
-4. **Implementación y verificación con revisión crítica:** Durante Fase 0, Fase 1 y Fase 2 se consolidó una batería de **71 pruebas en 12 suites** en Jest (`pnpm test`), incluyendo pruebas HTTP/DI integradas de `AuthModule` y `ProductsModule` (`HU-E1`), `GET /health` + Dockerfile/Compose (`HU-E2`) y selects dependientes Categoría → SubCategoría (`HU-E3`), además de correcciones reales detectadas en revisión antes de cerrar cada unidad de trabajo.
+4. **Implementación y verificación con revisión crítica:** Durante Fase 0, Fase 1 y Fase 2 se consolidó una batería de **71 pruebas en 12 suites** en Jest (`pnpm test`) organizadas bajo `apps/api/src/test/` (espejando la estructura de `apps/api/src/`), incluyendo pruebas HTTP/DI integradas de `AuthModule` y `ProductsModule` (`HU-E1`), `GET /health` + Dockerfile/Compose (`HU-E2`) y selects dependientes Categoría → SubCategoría (`HU-E3`), además de correcciones reales detectadas en revisión antes de cerrar cada unidad de trabajo.
 
 ---
 
@@ -102,6 +126,7 @@ Durante la revisión y verificación práctica del código generado por IA, se d
 | `ia/prompts/` | [`00-prompt-inicial.md`](./prompts/00-prompt-inicial.md) | Prompt inicial del candidato con contexto del PO no técnico, análisis previo y confirmación de Prisma / Fase 0 |
 | `ia/prompts/` | [`01-fase-0-y-fase-1.md`](./prompts/01-fase-0-y-fase-1.md) | Registro de aprobaciones de Fase 0, resolución del conflicto de puerto `5432` en PostgreSQL y avance de Fase 1 |
 | `ia/prompts/` | [`02-fase-2-extras.md`](./prompts/02-fase-2-extras.md) | Autorización explícita de Fase 2 (`ok procede con la fase 2`) y alcance de `HU-E1`, `HU-E2` y `HU-E3` |
+| `ia/prompts/` | [`03-ajustes-finales.md`](./prompts/03-ajustes-finales.md) | Reorganización de pruebas bajo `apps/api/src/test/` y documentación explícita del flujo `Gentle Shell` + Full Orquestación + `ODD` |
 | `ia/planes/` | [`00-analisis-y-plan-inicial.md`](./planes/00-analisis-y-plan-inicial.md) | Auditoría exhaustiva de las 16 trampas del PDF, las 20 anomalías del CSV, arquitectura del monorepo y plan por fases |
 | `ia/planes/` | [`01-implementacion-fase-1.md`](./planes/01-implementacion-fase-1.md) | Resumen técnico de la implementación de Fase 1 (`HU-01` a `HU-04`), contratos REST, BFF e historial de commits |
 | `ia/planes/` | [`02-extras-fase-2.md`](./planes/02-extras-fase-2.md) | Resumen técnico de Fase 2 (`HU-E1` suites HTTP/DI, `HU-E2` `/health` + Docker Compose, `HU-E3` selects dependientes) e historial de commits |

@@ -111,7 +111,7 @@ pnpm test
 pnpm build
 ```
 
-- `pnpm test` ejecuta la suite Jest de `@upc/api` (**12 suites, 71 pruebas**):
+- `pnpm test` ejecuta la suite Jest de `@upc/api` ubicada en `apps/api/src/test/` (espejando la estructura de `apps/api/src/`, **12 suites, 71 pruebas**):
   - **Validación y reglas de producto:** campos obligatorios en creación/actualización (`POST /products`, `PUT /products/:id`), formato UPC-A de 12 dígitos preservando ceros iniciales, dígito verificador módulo 10, pertenencia Categoría → SubCategoría y unicidad (`409 Conflict`).
   - **Autenticación y sesiones:** login (`POST /auth/login`), protección contra enumeración (`401` genérico idéntico para correo inexistente y contraseña incorrecta), emisión y verificación mediante cookies `HttpOnly` (`SameSite=Lax`) y header `Authorization: Bearer <token>`.
   - **Rechazo de trampas del PO:** bloqueo de `GET /auth/login` (`404`), rechazo de `X-Jwt-Secret`, tokens `alg=none` y `HS384`, rechazo de campos de auditoría/token enviados en el body (`400`) y bloqueo de `GET /products/:id/delete` (`404`).
@@ -313,6 +313,7 @@ Las especificaciones originales del Product Owner en `PruebaTecnica_Productos_UP
 - [`ia/prompts/00-prompt-inicial.md`](./ia/prompts/00-prompt-inicial.md) — Prompts iniciales y aprobación de Prisma / Fase 0.
 - [`ia/prompts/01-fase-0-y-fase-1.md`](./ia/prompts/01-fase-0-y-fase-1.md) — Registro de aprobaciones de Fase 0, resolución de puerto PostgreSQL y ejecución de Fase 1.
 - [`ia/prompts/02-fase-2-extras.md`](./ia/prompts/02-fase-2-extras.md) — Autorización de Fase 2 y alcance de las historias extra (`HU-E1` a `HU-E3`).
+- [`ia/prompts/03-ajustes-finales.md`](./ia/prompts/03-ajustes-finales.md) — Reorganización de pruebas de la API en `apps/api/src/test/` y documentación del flujo `Gentle Shell` + Full Orquestación + `ODD`.
 - [`ia/planes/00-analisis-y-plan-inicial.md`](./ia/planes/00-analisis-y-plan-inicial.md) — Auditoría completa del PDF y del CSV, más roadmap inicial.
 - [`ia/planes/01-implementacion-fase-1.md`](./ia/planes/01-implementacion-fase-1.md) — Resumen técnico de la arquitectura implementada en Fase 1 (`HU-01..HU-04`).
 - [`ia/planes/02-extras-fase-2.md`](./ia/planes/02-extras-fase-2.md) — Resumen técnico de Fase 2 (`HU-E1` suites HTTP/DI, `HU-E2` `/health` + Docker Compose, `HU-E3` selects dependientes) e historial de commits.
