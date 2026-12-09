@@ -36,5 +36,39 @@ services:
       db:
         condition: service_healthy
 
+  # Opcional: API NestJS containerizada.
+  # Se levanta con: docker compose --profile app up -d --build
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: prueba-upc-api
+    profiles: ["app"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-prueba}:${POSTGRES_PASSWORD:-prueba123}@db:5432/${POSTGRES_DB:-productos_upc}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-upc-products-jwt-secret-32chars}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
 volumes:
   pgdata:
