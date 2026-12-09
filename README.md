@@ -1,6 +1,9 @@
 # Catálogo de Productos UPC
 
-Sistema full-stack de gestión de catálogo de productos identificados por código **UPC-A de 12 dígitos**, con autenticación **JWT (HS256)**, control de acceso basado en roles (**RBAC**: `admin` y `manager`), auditoría derivada en servidor y carga inicial idempotente desde `data/productos.csv`.
+Sistema full-stack de gestión de catálogo de productos identificados por código **UPC-A de 12 dígitos**, con autenticación **JWT (HS256)**, control de acceso basado en roles (**RBAC**: `admin` y `manager`), auditoría derivada en servidor, healthcheck de API/BD (`GET /health`) y carga inicial idempotente desde `data/productos.csv`.
+
+> [!NOTE]
+> **Estado de pruebas (`pnpm test`):** **12 suites passed / 71 tests passed** (incluyendo cobertura HTTP + DI de seguridad, trampas del PO, RBAC, CRUD UPC-A, ETL CSV y `GET /health`).
 
 ---
 
@@ -12,6 +15,7 @@ Sistema full-stack de gestión de catálogo de productos identificados por códi
 | **Frontend Web** | **Next.js 15 (App Router)** + **React 19** + **Tailwind CSS 4** (patrón BFF) | `3001` | `apps/web` |
 | **Base de datos** | **PostgreSQL 16** (`postgres:16-alpine` vía Docker Compose) | `5432` | [`docker-compose.yml`](./docker-compose.yml) |
 | **Monorepo** | **pnpm workspaces** (`pnpm@12.4.1`) | — | [`package.json`](./package.json) |
+| **API contenedorizada (opcional)** | **NestJS 11** (`--profile app` con healthcheck en `/health`) | `3000` | [`apps/api/Dockerfile`](./apps/api/Dockerfile) |
 | **Cliente DB (opcional)** | **Adminer 4.8.1** (`--profile tools`) | `8080` | [`docker-compose.yml`](./docker-compose.yml) |
 
 > [!NOTE]
@@ -26,7 +30,7 @@ Sistema full-stack de gestión de catálogo de productos identificados por códi
 - **Docker Desktop** / **Docker Compose v2** en ejecución.
 - **Puertos locales disponibles:**
   - `5432`: PostgreSQL 16
-  - `3000`: API NestJS (`@upc/api`)
+  - `3000`: API NestJS (`@upc/api`, local con `pnpm dev:api` o contenedorizada con `--profile app`)
   - `3001`: Aplicación Next.js (`@upc/web`)
   - `8080`: Adminer (solo si se habilita `--profile tools`)
 
@@ -69,7 +73,7 @@ docker compose ps
 docker exec -it prueba-upc-db psql -U prueba -d productos_upc -c "SELECT 1;"
 ```
 
-El contenedor `prueba-upc-db` debe aparecer como `healthy` y la consulta debe retornar `1`.
+El contenedor `prueba-upc-db` debe aparecer como `healthy` y la consulta debe retornar `1`. Con `docker compose up -d` únicamente se levanta PostgreSQL en `:5432`, manteniendo libre el puerto `:3000` para desarrollo local con `pnpm dev:api`.
 
 ### 4.3 Instalar dependencias, migrar esquema y ejecutar carga inicial
 
@@ -100,19 +104,27 @@ pnpm dev:api
 pnpm dev:web
 ```
 
-### 4.5 Pruebas automatizadas y compilación
+### 4.5 Pruebas automatizadas y compilación (`HU-E1`)
 
 ```bash
 pnpm test
 pnpm build
 ```
 
-- `pnpm test` ejecuta la suite Jest de `@upc/api` (**9 suites, 48 pruebas unitarias** cubriendo importación CSV, validación UPC-A, fechas UTC, autenticación JWT, RBAC, filtro de excepciones, categorías y CRUD de productos).
+- `pnpm test` ejecuta la suite Jest de `@upc/api` (**12 suites, 71 pruebas**):
+  - **Validación y reglas de producto:** campos obligatorios en creación/actualización (`POST /products`, `PUT /products/:id`), formato UPC-A de 12 dígitos preservando ceros iniciales, dígito verificador módulo 10, pertenencia Categoría → SubCategoría y unicidad (`409 Conflict`).
+  - **Autenticación y sesiones:** login (`POST /auth/login`), protección contra enumeración (`401` genérico idéntico para correo inexistente y contraseña incorrecta), emisión y verificación mediante cookies `HttpOnly` (`SameSite=Lax`) y header `Authorization: Bearer <token>`.
+  - **Rechazo de trampas del PO:** bloqueo de `GET /auth/login` (`404`), rechazo de `X-Jwt-Secret`, tokens `alg=none` y `HS384`, rechazo de campos de auditoría/token enviados en el body (`400`) y bloqueo de `GET /products/:id/delete` (`404`).
+  - **RBAC por rol:** acceso completo para `admin` vs solo lectura para `manager` (`403 Forbidden` en `POST`, `PUT`, `PATCH`, `DELETE`).
+  - **ETL CSV e infraestructura:** parser RFC 4180 (`106` válidos / `14` rechazados), fechas UTC ISO-8601, filtro global `AllExceptionsFilter` con `X-Request-Id` y pruebas de `GET /health` (`200` / `503` sanitizado).
 - `pnpm build` compila tanto `@upc/api` (`nest build`) como `@upc/web` (`next build`).
 
-### Opcional: Adminer y reinicio limpio
+### Opcional: API contenedorizada con healthcheck (`HU-E2`), Adminer y reinicio limpio
 
 ```bash
+# Levantar PostgreSQL + API NestJS contenedorizada con healthcheck (http://localhost:3000/health)
+docker compose --profile app up -d --build
+
 # Levantar Adminer en http://localhost:8080 (servidor: db)
 docker compose --profile tools up -d
 
@@ -120,9 +132,12 @@ docker compose --profile tools up -d
 docker compose down -v
 ```
 
+> [!TIP]
+> El servicio `api` en [`docker-compose.yml`](./docker-compose.yml) usa `profiles: ["app"]`, por lo que `docker compose up -d` sigue levantando solo PostgreSQL en desarrollo local y `docker compose --profile app up -d --build` construye e inicia `prueba-upc-api` (`apps/api/Dockerfile`) esperando a que `db` esté `healthy` y verificando su salud contra `http://127.0.0.1:3000/health`.
+
 ---
 
-## 5. Credenciales de prueba y guía de uso de la API (`curl`)
+## 5. Credenciales de prueba, guía de la API (`curl`) y Frontend (`HU-E2` / `HU-E3`)
 
 ### Usuarios precargados
 
@@ -133,7 +148,37 @@ docker compose down -v
 
 ### Ejemplos con `curl`
 
-#### 1) Iniciar sesión (`POST /auth/login`)
+#### 1) Healthcheck público (`GET /health` — `HU-E2`)
+
+Endpoint público sin autenticación que ejecuta `SELECT 1` sobre PostgreSQL:
+
+```bash
+curl -i http://localhost:3000/health
+```
+
+- **Base de datos operativa (`200 OK`):**
+
+```json
+{
+  "status": "ok",
+  "api": "up",
+  "database": "up",
+  "timestamp": "2026-12-09T20:00:00Z"
+}
+```
+
+- **Base de datos inaccesible (`503 Service Unavailable`, sin filtrar detalles internos):**
+
+```json
+{
+  "status": "error",
+  "api": "up",
+  "database": "down",
+  "timestamp": "2026-12-09T20:00:00Z"
+}
+```
+
+#### 2) Iniciar sesión (`POST /auth/login`)
 
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:3000/auth/login \
@@ -144,7 +189,7 @@ TOKEN=$(curl -s -X POST http://localhost:3000/auth/login \
 echo "$TOKEN"
 ```
 
-#### 2) Listar productos con paginación y filtros (`GET /products`)
+#### 3) Listar productos con paginación y filtros (`GET /products`)
 
 ```bash
 # Listado general (página 1, límite 10)
@@ -156,7 +201,7 @@ curl -s "http://localhost:3000/products?search=Leche&categoryCode=LAC" \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-#### 3) Consultar categorías y subcategorías (`GET /categories`)
+#### 4) Consultar categorías y subcategorías (`GET /categories`)
 
 ```bash
 # Todas las categorías
@@ -168,7 +213,7 @@ curl -s http://localhost:3000/categories/BEB/subcategories \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-#### 4) Crear producto (`POST /products` — solo `admin`)
+#### 5) Crear producto (`POST /products` — solo `admin`)
 
 ```bash
 curl -s -X POST http://localhost:3000/products \
@@ -182,7 +227,7 @@ curl -s -X POST http://localhost:3000/products \
   }'
 ```
 
-#### 5) Actualizar producto (`PUT /products/:id` — solo `admin`)
+#### 6) Actualizar producto (`PUT /products/:id` — solo `admin`)
 
 ```bash
 curl -s -X PUT http://localhost:3000/products/1 \
@@ -196,12 +241,20 @@ curl -s -X PUT http://localhost:3000/products/1 \
   }'
 ```
 
-#### 6) Eliminar producto (`DELETE /products/:id` — solo `admin`)
+#### 7) Eliminar producto (`DELETE /products/:id` — solo `admin`)
 
 ```bash
 curl -s -X DELETE http://localhost:3000/products/1 \
   -H "Authorization: Bearer $TOKEN"
 ```
+
+### Selección dependiente Categoría → SubCategoría en Frontend (`HU-E3`)
+
+Tanto el formulario de creación/edición de producto (`apps/web/src/components/product-form.tsx`) como los filtros del catálogo (`apps/web/src/components/products-catalog.tsx`) implementan selección en cascada **Categoría → SubCategoría**:
+
+- Al cambiar la **Categoría**, la interfaz limpia inmediatamente la **SubCategoría** seleccionada previamente y vacía las opciones anteriores para evitar combinaciones inconsistentes.
+- Consulta dinámicamente `GET /categories/:categoryCode/subcategories` (a través del proxy BFF de Next.js) y deshabilita el selector de SubCategoría mientras no haya categoría elegida o mientras la carga esté en curso.
+- Controla peticiones concurrentes mediante identificador incremental de solicitud (`subCategoryRequestIdRef`), descartando respuestas obsoletas si el usuario cambia rápidamente de categoría, y reinicia la paginación (`page = 1`) en el catálogo.
 
 ---
 
@@ -221,7 +274,7 @@ Las especificaciones originales del Product Owner en `PruebaTecnica_Productos_UP
 | 6 | Guardar contraseñas legibles para soporte | **Hash unidireccional con `bcrypt`** (cost `10`) | Una lectura no autorizada de la base no expone credenciales en texto claro. |
 | 7 | `401` diferenciando usuario inexistente vs contraseña errónea | **Mensaje genérico `401 Unauthorized`** (`"Invalid credentials"`) con comparación `bcrypt` constante | Previene ataques de enumeración de cuentas y fugas por timing. |
 | 8 | `GET /products/:id/delete` para eliminar | **`DELETE /products/:id`** protegido por JWT + rol `admin` + confirmación en UI | Respeta la semántica segura e idempotente de `GET` y previene CSRF/prefetch destructivo. |
-| 9 | CORS abierto (`*`) | **Whitelist explícita** vía `CORS_ORIGIN` (`http://localhost:3001` por defecto) | Bloquea solicitudes cross-origin desde orígenes arbitrarios. |
+| 9 | CORS abierto a cualquier origen (`*`) | **Whitelist explícita** vía `CORS_ORIGIN` (`http://localhost:3001` por defecto) | Bloquea solicitudes cross-origin desde orígenes arbitrarios. |
 | 10 | `UpcCode` como campo numérico | **`VARCHAR(12)`** (`String` en Prisma) con validación `^\d{12}$` y checksum UPC-A módulo 10 | Preserva ceros a la izquierda (ej. `010433218194`) y evita truncamiento o notación científica. |
 | 11 | Validar unicidad trayendo todo el catálogo al navegador | **Restricción `UNIQUE` en PostgreSQL** (`upc_code`) + respuesta **`409 Conflict`** | Garantiza atomicidad ante concurrencia y evita transferir todo el catálogo al cliente. |
 | 12 | Enviar `DateAdded`, `AddedBy`, `UpdatedDate`, `ModifiedBy` desde el cliente | **Auditoría server-derived** (`currentUser.email` + reloj UTC del servidor) | Evita suplantación de autoría y manipulación de marcas temporales (el seed conserva las fechas históricas válidas del CSV). |
@@ -259,5 +312,7 @@ Las especificaciones originales del Product Owner en `PruebaTecnica_Productos_UP
 - [`ia/README.md`](./ia/README.md) — Bitácora general del uso de IA, matriz de criterio y hallazgos durante la implementación.
 - [`ia/prompts/00-prompt-inicial.md`](./ia/prompts/00-prompt-inicial.md) — Prompts iniciales y aprobación de Prisma / Fase 0.
 - [`ia/prompts/01-fase-0-y-fase-1.md`](./ia/prompts/01-fase-0-y-fase-1.md) — Registro de aprobaciones de Fase 0, resolución de puerto PostgreSQL y ejecución de Fase 1.
+- [`ia/prompts/02-fase-2-extras.md`](./ia/prompts/02-fase-2-extras.md) — Autorización de Fase 2 y alcance de las historias extra (`HU-E1` a `HU-E3`).
 - [`ia/planes/00-analisis-y-plan-inicial.md`](./ia/planes/00-analisis-y-plan-inicial.md) — Auditoría completa del PDF y del CSV, más roadmap inicial.
 - [`ia/planes/01-implementacion-fase-1.md`](./ia/planes/01-implementacion-fase-1.md) — Resumen técnico de la arquitectura implementada en Fase 1 (`HU-01..HU-04`).
+- [`ia/planes/02-extras-fase-2.md`](./ia/planes/02-extras-fase-2.md) — Resumen técnico de Fase 2 (`HU-E1` suites HTTP/DI, `HU-E2` `/health` + Docker Compose, `HU-E3` selects dependientes) e historial de commits.

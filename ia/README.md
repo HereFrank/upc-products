@@ -3,7 +3,7 @@
 Esta carpeta registra de forma transparente las herramientas de inteligencia artificial utilizadas, los prompts ejecutados, los planes técnicos elaborados y el criterio de ingeniería aplicado durante el desarrollo de la prueba técnica **Catálogo de Productos UPC**.
 
 > [!NOTE]
-> **Estado actual:** **Fase 0** (entorno y monorepo) y **Fase 1** (historias obligatorias `HU-01` a `HU-04`) completadas y verificadas. La **Fase 2** (historias extra `HU-E1` a `HU-E3`) queda sujeta a autorización explícita tras validar la Fase 1.
+> **Estado actual:** **Fase 0** (entorno y monorepo), **Fase 1** (historias obligatorias `HU-01` a `HU-04`) y **Fase 2 — Extras** (`HU-E1` a `HU-E3`) **completadas y verificadas**.
 
 ---
 
@@ -14,7 +14,7 @@ Esta carpeta registra de forma transparente las herramientas de inteligencia art
 | **Asistente agéntico** | **Pi / Gentle Shell** (flujo agéntico estructurado con delegación y verificación) | Orquestación de tareas por fases, lectura de especificaciones, auditoría técnica, ejecución controlada y verificación independiente |
 | **Modelo de lenguaje** | **Gemini** | Razonamiento arquitectónico, detección de anti-patrones del PO, diseño de plan, implementación guiada y documentación |
 | **Entorno de ejecución** | **Node.js 22**, **pnpm 12.4.1** (monorepo workspaces) | Gestión de paquetes y scripts unificados entre API y frontend |
-| **Infraestructura local** | **Docker** + **PostgreSQL 16** (`docker-compose.yml`) | Base de datos relacional aislada y reproducible |
+| **Infraestructura local** | **Docker** + **PostgreSQL 16** (`docker-compose.yml`) | Base de datos relacional aislada y API opcional contenedorizada (`--profile app`) con healthcheck |
 | **Stack de aplicación** | **NestJS 11**, **Prisma ORM 6**, **Next.js 15 (App Router)**, **React 19**, **Tailwind CSS 4** | Backend REST + acceso tipado a datos + frontend con patrón BFF |
 
 ---
@@ -26,7 +26,7 @@ El uso de IA se estructuró como una herramienta dirigida por criterio humano (e
 1. **Auditoría crítica de especificaciones (`PruebaTecnica_Productos_UPC.pdf`):** Dado que las historias de usuario fueron redactadas por un Product Owner (PO) sin perfil técnico, la IA se empleó para detectar requerimientos que introducían vulnerabilidades de seguridad, inconsistencias HTTP o pérdida de integridad de datos, proponiendo alternativas alineadas con estándares de producción.
 2. **Inspección automatizada de datos (`data/productos.csv`):** Se analizaron las 120 filas de datos (121 líneas con encabezado) para identificar las 20 anomalías reales del archivo origen y definir una política estricta y auditable entre saneamiento determinístico y rechazo trazable.
 3. **Planificación arquitectónica antes de implementar:** Se definió la estructura del monorepo (`apps/api`, `apps/web`), la elección de Prisma ORM y un roadmap por fases (Fase 0 entorno, Fase 1 obligatorios `HU-01..HU-04`, Fase 2 extras `HU-E1..HU-E3`) con historial incremental de commits.
-4. **Implementación y verificación con revisión crítica:** Durante la ejecución de Fase 0 y Fase 1 se aplicaron pruebas unitarias en Jest (`48` pruebas en `9` suites), pruebas HTTP/DI independientes y correcciones reales detectadas en revisión antes de cerrar cada unidad de trabajo.
+4. **Implementación y verificación con revisión crítica:** Durante Fase 0, Fase 1 y Fase 2 se consolidó una batería de **71 pruebas en 12 suites** en Jest (`pnpm test`), incluyendo pruebas HTTP/DI integradas de `AuthModule` y `ProductsModule` (`HU-E1`), `GET /health` + Dockerfile/Compose (`HU-E2`) y selects dependientes Categoría → SubCategoría (`HU-E3`), además de correcciones reales detectadas en revisión antes de cerrar cada unidad de trabajo.
 
 ---
 
@@ -36,7 +36,7 @@ El uso de IA se estructuró como una herramienta dirigida por criterio humano (e
 
 | Decisión | Estado | Justificación |
 |---|---|---|
-| Stack obligatorio: NestJS + Next.js + PostgreSQL 16 (`docker-compose.yml`) | **Aceptado** | Requisito excluyente de la evaluación. Se mantiene intacto `docker-compose.yml` para PostgreSQL 16 (puerto `5432`). |
+| Stack obligatorio: NestJS + Next.js + PostgreSQL 16 (`docker-compose.yml`) | **Aceptado** | Requisito excluyente de la evaluación. Se mantiene `docker-compose.yml` para PostgreSQL 16 (puerto `5432`) y se añade perfil opcional `app` para la API contenedorizada. |
 | Monorepo con `pnpm workspaces` (`apps/api`, `apps/web`, `data/`, `ia/`) | **Aceptado** | Mantiene API (puerto `3000`) y Front (puerto `3001`) desacoplados pero con scripts y tooling unificados en un solo repositorio. |
 | **Prisma ORM** con migraciones y cliente tipado | **Aceptado** | Elegido y confirmado sobre TypeORM por su esquema declarativo, migraciones reproducibles y tipado fuerte end-to-end en TypeScript. |
 | Next.js App Router como **BFF (Backend for Frontend)** | **Modificado / Elevado** | En lugar de que el navegador almacene secretos o tokens en `localStorage`, los Route Handlers del servidor Next.js gestionan la sesión mediante cookies `HttpOnly`. |
@@ -81,7 +81,7 @@ El archivo [`data/productos.csv`](../data/productos.csv) contiene **121 líneas*
 
 ---
 
-## 4. Hallazgos técnicos corregidos durante la implementación (Fase 0 y Fase 1)
+## 4. Hallazgos técnicos corregidos durante la implementación (Fase 0, Fase 1 y Fase 2)
 
 Durante la revisión y verificación práctica del código generado por IA, se detectaron y corrigieron los siguientes puntos concretos:
 
@@ -90,6 +90,8 @@ Durante la revisión y verificación práctica del código generado por IA, se d
 3. **Ruta de arranque compilada en `apps/api/package.json`:** En la verificación independiente posterior a Auth se detectó que `nest build` emite `dist/src/main.js` (al compilar desde la raíz del paquete incluyendo `prisma/`), mientras el script `"start"` apuntaba a `dist/main.js`. Se corrigió a `node dist/src/main.js`.
 4. **Sondas independientes de seguridad y RBAC (12 pruebas en tiempo de ejecución):** Antes de pasar a productos, un verificador independiente probó la API arrancada contra PostgreSQL validando: ausencia de leaks en `401` genérico, rechazo de tokens forjados o alterados vía header, expiración JWT, bloqueo `403` a `manager` en rutas `@Roles('admin')`, sanitización `500` con `X-Request-Id` y validación estricta de payloads (`whitelist` + `forbidNonWhitelisted`).
 5. **Desglose final del ETL CSV (`106` válidos / `14` rechazados):** Se ajustó el criterio preliminar de Fase 0 sobre `Id=50` (aceptado por tener `upcCode` único y válido) e `Id=116` (rechazado por política estricta UTC ISO-8601), verificando además idempotencia en doble ejecución real de `pnpm db:seed` (`0` creados y `106` omitidos en la segunda corrida).
+6. **Revisión técnica Fase 2 — `@Res({ passthrough: true })` en `HealthController`:** En `apps/api/src/health/health.controller.ts`, cuando falla `SELECT 1`, fijar `res.status(HttpStatus.SERVICE_UNAVAILABLE)` mediante `@Res({ passthrough: true })` permite devolver el JSON estructurado `{ status: 'error', api: 'up', database: 'down', timestamp }` sin lanzar una `HttpException` que habría sido interceptada y sobrescrita por `AllExceptionsFilter`.
+7. **Revisión técnica Fase 2 — `profiles: ["app"]` en `docker-compose.yml`:** Declarar el servicio contenedorizado `api` bajo `profiles: ["app"]` evita que `docker compose up -d` levante el contenedor ocupando el puerto `3000`, preservando el flujo de desarrollo local (`pnpm dev:api`) y habilitando el despliegue contenedorizado con healthcheck mediante `docker compose --profile app up -d --build`.
 
 ---
 
@@ -99,5 +101,7 @@ Durante la revisión y verificación práctica del código generado por IA, se d
 |---|---|---|
 | `ia/prompts/` | [`00-prompt-inicial.md`](./prompts/00-prompt-inicial.md) | Prompt inicial del candidato con contexto del PO no técnico, análisis previo y confirmación de Prisma / Fase 0 |
 | `ia/prompts/` | [`01-fase-0-y-fase-1.md`](./prompts/01-fase-0-y-fase-1.md) | Registro de aprobaciones de Fase 0, resolución del conflicto de puerto `5432` en PostgreSQL y avance de Fase 1 |
+| `ia/prompts/` | [`02-fase-2-extras.md`](./prompts/02-fase-2-extras.md) | Autorización explícita de Fase 2 (`ok procede con la fase 2`) y alcance de `HU-E1`, `HU-E2` y `HU-E3` |
 | `ia/planes/` | [`00-analisis-y-plan-inicial.md`](./planes/00-analisis-y-plan-inicial.md) | Auditoría exhaustiva de las 16 trampas del PDF, las 20 anomalías del CSV, arquitectura del monorepo y plan por fases |
 | `ia/planes/` | [`01-implementacion-fase-1.md`](./planes/01-implementacion-fase-1.md) | Resumen técnico de la implementación de Fase 1 (`HU-01` a `HU-04`), contratos REST, BFF e historial de commits |
+| `ia/planes/` | [`02-extras-fase-2.md`](./planes/02-extras-fase-2.md) | Resumen técnico de Fase 2 (`HU-E1` suites HTTP/DI, `HU-E2` `/health` + Docker Compose, `HU-E3` selects dependientes) e historial de commits |
