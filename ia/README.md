@@ -3,7 +3,7 @@
 Esta carpeta registra de forma transparente las herramientas de inteligencia artificial utilizadas, los prompts ejecutados, los planes técnicos elaborados y el criterio de ingeniería aplicado durante el desarrollo de la prueba técnica **Catálogo de Productos UPC**.
 
 > [!NOTE]
-> El documento refleja el estado al cierre de la **Fase 0 (Preparación de entorno y estructura)**. La matriz de criterio y los registros de prompts/planes se actualizarán incrementalmente al finalizar la **Fase 1** y la **Fase 2**.
+> **Estado actual:** **Fase 0** (entorno y monorepo) y **Fase 1** (historias obligatorias `HU-01` a `HU-04`) completadas y verificadas. La **Fase 2** (historias extra `HU-E1` a `HU-E3`) queda sujeta a autorización explícita tras validar la Fase 1.
 
 ---
 
@@ -11,11 +11,11 @@ Esta carpeta registra de forma transparente las herramientas de inteligencia art
 
 | Categoría | Herramienta / Tecnología | Rol en el flujo de trabajo |
 |---|---|---|
-| **Asistente agéntico** | **Pi / Gentle Shell** (flujo agéntico estructurado con delegación y verificación) | Orquestación de tareas por fases, lectura de especificaciones, auditoría técnica y ejecución controlada |
-| **Modelo de lenguaje** | **Gemini** | Razonamiento arquitectónico, detección de anti-patrones del PO, diseño de plan y generación guiada de documentación y código |
-| **Entorno de ejecución** | **Node.js 22**, **pnpm** (monorepo workspaces) | Gestión de paquetes y scripts unificados entre API y frontend |
+| **Asistente agéntico** | **Pi / Gentle Shell** (flujo agéntico estructurado con delegación y verificación) | Orquestación de tareas por fases, lectura de especificaciones, auditoría técnica, ejecución controlada y verificación independiente |
+| **Modelo de lenguaje** | **Gemini** | Razonamiento arquitectónico, detección de anti-patrones del PO, diseño de plan, implementación guiada y documentación |
+| **Entorno de ejecución** | **Node.js 22**, **pnpm 12.4.1** (monorepo workspaces) | Gestión de paquetes y scripts unificados entre API y frontend |
 | **Infraestructura local** | **Docker** + **PostgreSQL 16** (`docker-compose.yml`) | Base de datos relacional aislada y reproducible |
-| **Stack de aplicación** | **NestJS**, **Prisma ORM**, **Next.js (App Router)** | Backend REST + acceso tipado a datos + frontend con patrón BFF |
+| **Stack de aplicación** | **NestJS 11**, **Prisma ORM 6**, **Next.js 15 (App Router)**, **React 19**, **Tailwind CSS 4** | Backend REST + acceso tipado a datos + frontend con patrón BFF |
 
 ---
 
@@ -24,9 +24,9 @@ Esta carpeta registra de forma transparente las herramientas de inteligencia art
 El uso de IA se estructuró como una herramienta dirigida por criterio humano (el candidato valida cada decisión arquitectónica antes de pasar a código):
 
 1. **Auditoría crítica de especificaciones (`PruebaTecnica_Productos_UPC.pdf`):** Dado que las historias de usuario fueron redactadas por un Product Owner (PO) sin perfil técnico, la IA se empleó para detectar requerimientos que introducían vulnerabilidades de seguridad, inconsistencias HTTP o pérdida de integridad de datos, proponiendo alternativas alineadas con estándares de producción.
-2. **Inspección automatizada de datos (`data/productos.csv`):** Se analizaron las 120 filas de datos (121 líneas con encabezado) para identificar las 20 anomalías reales del archivo origen y diseñar reglas determinísticas de normalización frente a rechazo trazable.
+2. **Inspección automatizada de datos (`data/productos.csv`):** Se analizaron las 120 filas de datos (121 líneas con encabezado) para identificar las 20 anomalías reales del archivo origen y definir una política estricta y auditable entre saneamiento determinístico y rechazo trazable.
 3. **Planificación arquitectónica antes de implementar:** Se definió la estructura del monorepo (`apps/api`, `apps/web`), la elección de Prisma ORM y un roadmap por fases (Fase 0 entorno, Fase 1 obligatorios `HU-01..HU-04`, Fase 2 extras `HU-E1..HU-E3`) con historial incremental de commits.
-4. **Desarrollo incremental con revisión humana:** Cada fase requiere aprobación explícita del candidato tras revisar las decisiones técnicas propuestas.
+4. **Implementación y verificación con revisión crítica:** Durante la ejecución de Fase 0 y Fase 1 se aplicaron pruebas unitarias en Jest (`48` pruebas en `9` suites), pruebas HTTP/DI independientes y correcciones reales detectadas en revisión antes de cerrar cada unidad de trabajo.
 
 ---
 
@@ -45,48 +45,59 @@ El uso de IA se estructuró como una herramienta dirigida por criterio humano (e
 
 | # | Propuesta del PO en el PDF | Decisión | Alternativa adoptada y motivo técnico |
 |---|---|---|---|
-| 1 | `GET /auth/login?username=...&password=...` | **Descartado -> Modificado** | `POST /auth/login` con JSON en body. Evita exponer contraseñas en URL, logs de servidor/proxy, historial y `Referer`. |
+| 1 | `GET /auth/login?username=...&password=...` | **Descartado -> Modificado** | `POST /auth/login` con JSON en body (`{ email, password }`). Evita exponer contraseñas en URL, logs de servidor/proxy, historial y `Referer`. |
 | 2 | `X-Jwt-Secret` / `NEXT_PUBLIC_JWT_SECRET` enviado por el cliente | **Descartado** | `JWT_SECRET` vive exclusivamente en el servidor (`apps/api`). Aceptar el secreto desde el cliente permite falsificar cualquier token y rol. |
-| 3 | JWT sin expiración | **Descartado -> Modificado** | Token con expiración explícita (`JWT_EXPIRES_IN`, ej. `1h`–`8h`). Un token sin caducidad compromete la sesión indefinidamente ante una fuga. |
+| 3 | JWT sin expiración | **Descartado -> Modificado** | Token HS256 con expiración explícita (`JWT_EXPIRES_IN`, por defecto `1h`). Un token sin caducidad compromete la sesión indefinidamente ante una fuga. |
 | 4 | Guardar el JWT en `localStorage` | **Descartado -> Modificado** | Sesión gestionada en cookie `HttpOnly` (`SameSite=Lax`, `Path=/`) desde el BFF de Next.js, mitigando robo por XSS. |
-| 5 | Enviar `token` dentro del body en crear/editar/eliminar | **Descartado -> Modificado** | Header estándar `Authorization: Bearer <token>` (inyectado por el BFF hacia NestJS), separando transporte de autenticación del payload de dominio. |
-| 6 | Contraseñas legibles en BD para soporte | **Descartado** | Hash unidireccional con `bcrypt` (cost >= 10). Almacenar contraseñas en texto plano expone todas las credenciales ante cualquier lectura no autorizada. |
-| 7 | `401` diferenciando "usuario no existe" vs "contraseña incorrecta" | **Descartado -> Modificado** | Respuesta `401` genérica e idéntica para ambos casos, evitando ataques de enumeración de usuarios. |
-| 8 | `GET /products/:id/delete` para eliminar desde un enlace | **Descartado -> Modificado** | `DELETE /products/:id` con confirmación explícita en UI. `GET` debe ser seguro e idempotente; eliminar por `GET` abre la puerta a CSRF trivial y prefetch accidental. |
-| 9 | CORS abierto a cualquier origen (`*`) | **Descartado -> Modificado** | Lista blanca explícita vía `CORS_ORIGINS` (por defecto `http://localhost:3001`), evitando peticiones cruzadas desde orígenes arbitrarios. |
-| 10 | Guardar `UpcCode` como campo numérico | **Descartado -> Modificado** | `VARCHAR(12)` (`String` en Prisma) con validación `^\d{12}$`. Preserva ceros a la izquierda (ej. `010433218194`) y evita truncamiento o notación científica. |
-| 11 | Validar unicidad trayendo todo el catálogo al Front | **Modificado** | Restricción `UNIQUE` en PostgreSQL sobre `upc_code` con respuesta `409 Conflict` en la API (evita race conditions y sobrecarga de red/memoria). |
-| 12 | Enviar `DateAdded`, `AddedBy`, `UpdatedDate`, `ModifiedBy` desde el Front | **Descartado -> Modificado** | Auditoría **server-derived**: la API deriva autoría del usuario autenticado en el JWT y marcas de tiempo UTC del servidor (conservando histórico solo durante el seed del CSV). |
-| 13 | Exponer mensaje técnico completo y detalle interno en errores `500` | **Descartado -> Modificado** | Filtro global de excepciones que registra el detalle completo en logs del servidor con un `requestId` y devuelve al cliente un error `500` sanitizado con dicho `requestId`. |
-| 14 | Incluir `.env` real dentro del repositorio Git | **Descartado** | `.gitignore` excluye archivos `.env` secretos; se versiona únicamente `.env.example` y se documenta el arranque en `README.md`. |
-| 15 | Exponer `POST /load` público sin autenticación | **Descartado -> Modificado** | Sustituido por un comando CLI idempotente (`seed`) ejecutable desde terminal y documentado en `README.md`, evitando superficie pública de re-ingesta sin auth. |
+| 5 | Enviar `token` dentro del body en crear/editar/eliminar | **Descartado -> Modificado** | Header estándar `Authorization: Bearer <token>` (y respaldo de cookie `HttpOnly`), separando transporte de autenticación del payload de dominio. |
+| 6 | Contraseñas legibles en BD para soporte | **Descartado** | Hash unidireccional con `bcrypt` (cost `10`). Almacenar contraseñas en texto plano expone todas las credenciales ante cualquier lectura no autorizada. |
+| 7 | `401` diferenciando "usuario no existe" vs "contraseña incorrecta" | **Descartado -> Modificado** | Respuesta `401` genérica e idéntica (`"Invalid credentials"`) con comparación `bcrypt` en tiempo constante, evitando enumeración de usuarios. |
+| 8 | `GET /products/:id/delete` para eliminar desde un enlace | **Descartado -> Modificado** | `DELETE /products/:id` protegido con JWT + rol `admin` y confirmación explícita en UI. `GET` debe ser seguro e idempotente; eliminar por `GET` habilita CSRF trivial y prefetch accidental. |
+| 9 | CORS abierto a cualquier origen (`*`) | **Descartado -> Modificado** | Lista blanca explícita vía `CORS_ORIGIN` (por defecto `http://localhost:3001`, ignorando `*`), evitando peticiones cruzadas desde orígenes arbitrarios. |
+| 10 | Guardar `UpcCode` como campo numérico | **Descartado -> Modificado** | `VARCHAR(12)` (`String` en Prisma) con validación `^\d{12}$` y dígito verificador UPC-A módulo 10. Preserva ceros a la izquierda (`010433218194`) y evita truncamiento o notación científica. |
+| 11 | Validar unicidad trayendo todo el catálogo al Front | **Modificado** | Restricción `UNIQUE` en PostgreSQL sobre `upcCode` con respuesta `409 Conflict` en la API (evita race conditions y sobrecarga de red/memoria). |
+| 12 | Enviar `DateAdded`, `AddedBy`, `UpdatedDate`, `ModifiedBy` desde el Front | **Descartado -> Modificado** | Auditoría **server-derived**: la API deriva autoría del email autenticado en el JWT y marcas de tiempo UTC del servidor (conservando histórico solo durante el seed del CSV). |
+| 13 | Exponer mensaje técnico completo y detalle interno en errores `500` | **Descartado -> Modificado** | Filtro global `AllExceptionsFilter` que registra el error completo con un `requestId` (`X-Request-Id`) en logs del servidor y devuelve un `500` sanitizado con dicho `requestId`. |
+| 14 | Incluir `.env` real dentro del repositorio Git | **Descartado** | `.gitignore` excluye archivos `.env` secretos; se versiona únicamente `.env.example` y se documenta el arranque en [`README.md`](../README.md). |
+| 15 | Exponer `POST /load` público sin autenticación | **Descartado -> Modificado** | Sustituido por un comando CLI idempotente (`pnpm db:seed`) documentado en [`README.md`](../README.md), evitando superficie pública de re-ingesta sin autenticación. |
 | 16 | Cargar todas las filas del CSV "tal como vienen" | **Modificado** | Parser RFC 4180 + normalización determinística segura + rechazo con reporte trazable de filas corruptas (ver sección 3.3). |
 
-### 3.3 Anomalías en `data/productos.csv` (20 hallazgos)
+### 3.3 Tratamiento real implementado sobre `data/productos.csv` (106 válidas / 14 rechazadas)
 
-El archivo contiene **121 líneas** (1 encabezado + 120 filas: IDs `1..100`, `101..118` y 2 filas con `Id` repetido `2` y `50`). Se definió una frontera estricta entre saneamiento seguro y rechazo trazable:
+El archivo [`data/productos.csv`](../data/productos.csv) contiene **121 líneas** (1 encabezado + **120 filas de datos**). Al implementar el parser en `apps/api/src/common/import/csv-import.ts`, se consolidó el criterio definitivo para las 20 anomalías:
 
-- **Aceptadas mediante parser RFC 4180 y normalización determinística segura (5 casos):**
-  - `Id=102` (lín. 24): UPC con cero a la izquierda (`010433218194`) -> preservado intacto como `VARCHAR(12)`.
-  - `Id=107` (lín. 54): UPC con espacios laterales (` 863794026546 `) -> `trim()` a `863794026546`.
-  - `Id=108` (lín. 62): códigos en minúsculas (`lac`, `lac-yog`) -> normalización a mayúsculas (`LAC`, `LAC-YOG`).
-  - `Id=109` (lín. 67): descripción entrecomillada con comas (`"Galletas de Avena, Pasas y Miel 300g"`) -> lectura correcta mediante parser RFC 4180.
-  - `Id=110` (lín. 72): descripción entrecomillada con comillas escapadas (`"Agua ""Premium"" Alcalina 600ml"`) -> lectura correcta mediante parser RFC 4180.
-  - *(Nota sobre `Id=116`, lín. 106)*: fecha `15/03/2026 10:00` (`DD/MM/YYYY HH:mm`) puede normalizarse de forma determinística a UTC ISO 8601 (`2026-03-15T10:00:00Z`) bajo supuesto documentado, o reportarse como advertencia.
-- **Rechazadas con reporte detallado en el resumen del seed (sin corromper PostgreSQL):**
-  - Duplicados de `UpcCode` o `Id` (`Id=101` lín. 11, `Id=2` duplicado lín. 17, `Id=50` colisión de `Id` lín. 96).
-  - UPC malformados o con pérdida de datos (`Id=103` lín. 32 de 11 dígitos y colisión potencial con `Id=102`; `Id=104` lín. 39 notación científica `4.24E+11`; `Id=105` lín. 45 letra `O`; `Id=106` lín. 49 dígito verificador UPC-A inválido).
-  - Campos obligatorios vacíos o incoherencia referencial (`Id=111` lín. 76 descripción vacía; `Id=112` lín. 81 `BEB` vs `LAC-LEC`; `Id=113` lín. 86 categoría vacía; `Id=114` lín. 91 subcategoría vacía).
-  - Fechas inválidas o invertidas y estructura rota (`Id=115` lín. 101 `2026-02-30`; `Id=117` lín. 111 `UpdatedDate < DateAdded`; `Id=118` lín. 116 coma sin comillas que genera 10 columnas).
-
-> [!IMPORTANT]
-> El detalle completo de cada trampa, cada línea del CSV y el plan de implementación por fases se encuentra en [00-analisis-y-plan-inicial.md](./planes/00-analisis-y-plan-inicial.md).
+- **Aceptadas con preservación o normalización determinística (6 casos -> 106 productos válidos en total):**
+  - `Id=102` (L24): UPC con cero a la izquierda (`010433218194`) -> preservado intacto como `VARCHAR(12)`.
+  - `Id=107` (L54): UPC con espacios laterales (`" 863794026546 "`) -> `trim()` a `863794026546`.
+  - `Id=108` (L62): códigos en minúsculas (`lac`, `lac-yog`) -> normalización a mayúsculas (`LAC`, `LAC-YOG`).
+  - `Id=109` (L67): descripción entrecomillada con comas (`"Galletas de Avena, Pasas y Miel 300g"`) -> lectura RFC 4180.
+  - `Id=110` (L72): descripción entrecomillada con comillas escapadas (`"Agua ""Premium"" Alcalina 600ml"`) -> lectura RFC 4180.
+  - `Id=50` (L96): fila con `sourceId=50` repetido respecto a L59, pero producto y UPC válidos y distintos (`Té Helado Limón 500ml`, `641395376723`). **Decisión final:** al usar `id` autoincremental como PK en PostgreSQL y `upcCode` como clave única de negocio, se guarda `sourceId` como metadato trazable y se **aceptan** ambos productos válidos.
+- **Rechazadas con reporte trazable por línea y motivo (14 filas exactas: L11, L17, L32, L39, L45, L49, L76, L81, L86, L91, L101, L106, L111, L116):**
+  - Duplicados de `UpcCode` (`Id=101` L11, `Id=2` L17).
+  - UPC malformados o con pérdida de datos (`Id=103` L32 de 11 dígitos, `Id=104` L39 `4.24E+11`, `Id=105` L45 letra `O`, `Id=106` L49 dígito verificador UPC-A inválido).
+  - Campos obligatorios vacíos o incoherencia jerárquica (`Id=111` L76 descripción vacía, `Id=112` L81 `BEB` vs `LAC-LEC`, `Id=113` L86 categoría vacía, `Id=114` L91 subcategoría vacía).
+  - Fechas inválidas, sin estándar ISO-8601 UTC o invertidas y error de columnas (`Id=115` L101 `2026-02-30`, `Id=116` L106 `15/03/2026 10:00` rechazado bajo política estricta `YYYY-MM-DDTHH:mm:ssZ` para no inferir zona horaria ambigua, `Id=117` L111 `UpdatedDate < DateAdded`, `Id=118` L116 10 columnas por coma sin comillas).
 
 ---
 
-## 4. Índice de documentos en `ia/`
+## 4. Hallazgos técnicos corregidos durante la implementación (Fase 0 y Fase 1)
+
+Durante la revisión y verificación práctica del código generado por IA, se detectaron y corrigieron los siguientes puntos concretos:
+
+1. **`pnpm` 12 y scripts de compilación de Prisma (`allowBuilds`):** En `pnpm@12.4.1`, los scripts post-instalación quedan bloqueados por defecto; fue necesario declarar explícitamente `allowBuilds` en `pnpm-workspace.yaml` para `@prisma/client`, `@prisma/engines`, `esbuild` y `prisma` para habilitar `prisma generate`.
+2. **Inyección de configuración en `JwtModule` (`register` -> `registerAsync`):** Se reemplazó la configuración estática `JwtModule.register` por `JwtModule.registerAsync` inyectando `ConfigService`, garantizando que `JWT_SECRET` y `JWT_EXPIRES_IN` se resuelvan después de cargar `.env` vía `ConfigModule.forRoot({ isGlobal: true })`.
+3. **Ruta de arranque compilada en `apps/api/package.json`:** En la verificación independiente posterior a Auth se detectó que `nest build` emite `dist/src/main.js` (al compilar desde la raíz del paquete incluyendo `prisma/`), mientras el script `"start"` apuntaba a `dist/main.js`. Se corrigió a `node dist/src/main.js`.
+4. **Sondas independientes de seguridad y RBAC (12 pruebas en tiempo de ejecución):** Antes de pasar a productos, un verificador independiente probó la API arrancada contra PostgreSQL validando: ausencia de leaks en `401` genérico, rechazo de tokens forjados o alterados vía header, expiración JWT, bloqueo `403` a `manager` en rutas `@Roles('admin')`, sanitización `500` con `X-Request-Id` y validación estricta de payloads (`whitelist` + `forbidNonWhitelisted`).
+5. **Desglose final del ETL CSV (`106` válidos / `14` rechazados):** Se ajustó el criterio preliminar de Fase 0 sobre `Id=50` (aceptado por tener `upcCode` único y válido) e `Id=116` (rechazado por política estricta UTC ISO-8601), verificando además idempotencia en doble ejecución real de `pnpm db:seed` (`0` creados y `106` omitidos en la segunda corrida).
+
+---
+
+## 5. Índice de documentos en `ia/`
 
 | Carpeta | Archivo | Contenido |
 |---|---|---|
-| `ia/prompts/` | [00-prompt-inicial.md](./prompts/00-prompt-inicial.md) | Prompt inicial del candidato con contexto del PO no técnico, análisis previo y confirmación de Prisma / Fase 0 |
-| `ia/planes/` | [00-analisis-y-plan-inicial.md](./planes/00-analisis-y-plan-inicial.md) | Auditoría exhaustiva de las 16 trampas del PDF, las 20 anomalías del CSV, arquitectura del monorepo y plan por fases |
+| `ia/prompts/` | [`00-prompt-inicial.md`](./prompts/00-prompt-inicial.md) | Prompt inicial del candidato con contexto del PO no técnico, análisis previo y confirmación de Prisma / Fase 0 |
+| `ia/prompts/` | [`01-fase-0-y-fase-1.md`](./prompts/01-fase-0-y-fase-1.md) | Registro de aprobaciones de Fase 0, resolución del conflicto de puerto `5432` en PostgreSQL y avance de Fase 1 |
+| `ia/planes/` | [`00-analisis-y-plan-inicial.md`](./planes/00-analisis-y-plan-inicial.md) | Auditoría exhaustiva de las 16 trampas del PDF, las 20 anomalías del CSV, arquitectura del monorepo y plan por fases |
+| `ia/planes/` | [`01-implementacion-fase-1.md`](./planes/01-implementacion-fase-1.md) | Resumen técnico de la implementación de Fase 1 (`HU-01` a `HU-04`), contratos REST, BFF e historial de commits |
