@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build & test outputs
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local agent / planning artifacts
+.atl/
+odd/
+
+# Local environment secrets (keep .env.example and ia/ tracked)
+.env
+.env.local
+.env.*.local
+!.env.example

@@ -1,0 +1,20 @@
+{
+  "name": "upc-products-catalog",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.4.1",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @upc/api dev",
+    "dev:web": "pnpm --filter @upc/web dev",
+    "build": "pnpm -r build",
+    "build:api": "pnpm --filter @upc/api build",
+    "build:web": "pnpm --filter @upc/web build",
+    "test": "pnpm --filter @upc/api test",
+    "db:generate": "pnpm --filter @upc/api prisma:generate",
+    "db:migrate": "pnpm --filter @upc/api db:migrate",
+    "db:seed": "pnpm --filter @upc/api db:seed"
+  }
+}
