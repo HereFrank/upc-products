@@ -47,11 +47,24 @@ Para una prueba técnica acotada se priorizó compatibilidad comprobada entre `N
 **Estado actual verificado:**
 - [`apps/web/src/components/products-catalog.tsx`](../../apps/web/src/components/products-catalog.tsx) (619 líneas) concentra **19 `useState`** + `1 useRef` (`subCategoryRequestIdRef` para descartar respuestas obsoletas al cambiar rápido de categoría) y mezcla obtención de datos, filtros, alertas, tabla, paginación y flujo de borrado en un único componente.
 
-**Mejora recomendada para producción:**
-- **Adoptar TanStack Query (`@tanstack/react-query`):** centralizar `products`, `categories`, `subcategories` y `auth/me` con caché declarativo, deduplicación de solicitudes, `placeholderData` (`keepPreviousData`) durante cambios de página sin parpadeos, cancelación automática mediante `AbortSignal` (eliminando el contador manual `subCategoryRequestIdRef`) e invalidación automática de queries tras `create`, `update` o `delete`.
-- **Estado en URL Search Params:** sincronizar `search`, `categoryCode`, `subCategoryCode` y `page` en la query string (`/products?categoryCode=BEB&page=2`) para permitir enlaces compartibles, preservación tras recarga y navegación natural con el botón *Atrás* del navegador.
-- **Descomposición modular:** dividir `ProductsCatalog` en subcomponentes pequeños y enfocados (`CatalogFilters`, `ProductsTable`, `CatalogPagination`), conservando [`AppHeader`](../../apps/web/src/components/app-header.tsx) y [`DeleteConfirmModal`](../../apps/web/src/components/delete-confirm-modal.tsx).
-- **Criterio de tradeoff para TanStack Table (`@tanstack/react-table`):** mientras la tabla mantenga columnas fijas y paginación/búsqueda controlada en el servidor, una tabla HTML semántica tipada es más simple, ligera y accesible que introducir TanStack Table. Su adopción solo se justifica si el negocio requiere **ordenamiento multi-columna**, **redimensionamiento u ocultamiento de columnas**, **selección masiva** o **virtualización** de miles de filas en cliente.
+> [!IMPORTANT]
+> **Criterio arquitectónico:** **TanStack Query y TanStack Table son OPCIONALES, no obligatorios.** Su adopción depende del contexto y la complejidad real del proyecto. Para un catálogo CRUD con filtros y paginación resueltos en el servidor, la **alternativa nativa sin librerías externas (0 dependencias nuevas)** elimina el exceso de `useState` y el radio de re-render sin sumar peso al bundle ni acoplamiento adicional.
+
+#### Alternativa nativa recomendada (0 dependencias nuevas)
+
+1. **URL `searchParams` + Server Components:** mover `search`, `category`, `subCategory` y `page` a la URL (`/products?category=BEB&page=2`). El Server Component ([`apps/web/src/app/products/page.tsx`](../../apps/web/src/app/products/page.tsx)) lee `searchParams`, resuelve el fetch en el servidor y las interacciones desde cliente usan `router.push(...)` para disparar streaming mediante `<Suspense>` sin `useEffect` ni estado duplicado (habilitando además enlaces compartibles, recarga persistente y botón *Atrás* natural).
+2. **`useReducer` para transiciones atómicas de UI:** unificar estados acoplados en una máquina de estados explícita —por ejemplo el flujo del modal de borrado `{ status: 'idle' | 'confirming' | 'deleting' | 'error', target, error }`— para evitar renders intermedios y combinaciones inválidas.
+3. **Composición por responsabilidad (aislamiento del radio de re-render):** extraer `CatalogFilters`, `ProductsTable`, `CatalogPagination` y mantener [`DeleteConfirmModal`](../../apps/web/src/components/delete-confirm-modal.tsx) y [`AppHeader`](../../apps/web/src/components/app-header.tsx) desacoplados, de modo que tipear en el buscador no re-renderice las filas de la tabla ni la paginación.
+4. **Custom hooks + `AbortController` nativo:** encapsular la carga dependiente de subcategorías (`GET /categories/:categoryCode/subcategories`) en un hook dedicado con cancelación estándar mediante `AbortController` / `AbortSignal`, reemplazando el contador manual con `useRef`.
+
+#### Alternativas con librerías (OPCIONALES según complejidad)
+
+| Herramienta (opcional) | Cuándo SÍ conviene adoptarla | Cuándo NO aporta valor (mantener nativo) |
+|---|---|---|
+| **TanStack Query** (`@tanstack/react-query`) | Varias vistas en cliente comparten caché del mismo recurso, se requieren *optimistic updates*, *polling*, revalidación al enfocar ventana o mutaciones intensivas coordinadas. | Flujo basado en RSC + `searchParams` donde el servidor resuelve los listados y las mutaciones son puntuales. |
+| **TanStack Table** (`@tanstack/react-table`) | La tabla exige ordenamiento multi-columna en cliente, redimensionamiento/ocultamiento dinámico de columnas, selección masiva o virtualización de miles de filas. | Tabla HTML semántica tipada con columnas fijas y paginación/búsqueda controlada en servidor. |
+| **SWR** (intermedia) | Solo se necesita revalidación y deduplicación liviana de peticiones en cliente sin el footprint completo de TanStack Query. | Ya se resuelve el fetch vía Server Components o no hay fetches repetidos entre componentes hermanos. |
+| **Zustand con selectores atómicos** (intermedia) | Múltiples paneles independientes en cliente comparten estado efímero de UI sin prop drilling ni re-renders globales de Context. | El estado pertenece a un único flujo local o ya vive en la URL (`searchParams`) / `useReducer`. |
 
 ### 2.3 Resiliencia y seguridad en el Frontend / BFF
 
@@ -89,7 +102,7 @@ Para una prueba técnica acotada se priorizó compatibilidad comprobada entre `N
 
 - [ ] Alinear `react`/`react-dom` (`19.3.1`), migrar `prisma` a `7.10.1` (`prisma.config.ts`), `nestjs` a `12.6.3`, `typescript` a `7.0.2` y `next` a `16.5.1`.
 - [ ] Habilitar `cacheComponents: true` (PPR) y mover la carga inicial del catálogo a React Server Components con `<Suspense>`.
-- [ ] Descomponer `ProductsCatalog` (`19 useState` + `3 useEffect`) con TanStack Query + URL Search Params y agregar `error.tsx`/`loading.tsx`.
+- [ ] Descomponer `ProductsCatalog` (`19 useState` + `3 useEffect`) con la alternativa nativa recomendada (0 dependencias nuevas: URL `searchParams` + RSC, `useReducer`, subcomponentes por responsabilidad y custom hook con `AbortController`) —reservando TanStack Query, TanStack Table, SWR o Zustand como opciones según complejidad— y agregar `error.tsx`/`loading.tsx`.
 - [ ] Proteger el BFF con validación CSRF (`Origin`/`Referer`) y cabeceras HTTP de seguridad en `next.config.ts`.
 - [ ] Endurecer NestJS con `@nestjs/throttler`, `helmet()`, refresh tokens rotativos con revocación, `nestjs-pino`, OpenAPI y `app.enableShutdownHooks()`.
 - [ ] Sumar pruebas de integración contra PostgreSQL efímero (Testcontainers) en pipeline de CI junto con `pnpm test` y `pnpm test:e2e`.
