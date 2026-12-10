@@ -4,6 +4,26 @@ Este documento registra los ajustes finales solicitados por el candidato tras co
 
 ---
 
+## Prompts literales del candidato
+
+> perfecto ya que tenemos todo practicamente listo creo que faltan unos detalles primero creo que podemos estructurar mejor los test para que esten agrupados todos dentro de src/test no te parece?
+>
+> obviamente podremos ubicar a que archivo pertenece la prueba porque estara exactamente ubicada dentro de test tal como lo hace su archivo al cual esta probando.
+>
+> ademas de eso creo en la parte de ia no fuiste muy especifico es decir dijiste que uso gemini como mi ia, pero creo que seria bueno que explicaras algo asi como que como uso el entorno gentle-shell, trabajado con un orquestador y sub agentes, muchas veces trabajo en modo full orquestacion donde uso un muy buen modelo (pero con mayor costes por token) como orquestador en este caso para el proyecto use neon en hight como orquestador y como subagente ejecutor uso gemini hydrogen en hight ademas creo seria un poco aclarativo que expliques que mi entorno gentle-shell tambien hace uso de la metodologia odd, para asegurarse llevar a cabo las tareas de la mejor forma, siguiendo un proceso que se hace solo cuando es realmente necesario por lo que podemos explorar informacion, verificarla y demas con un modelo diferente y en paralelo, en mi caso la configuracion actual que tengo es siempre orquestar con neon y al delegar trabajar con hydrogen generalmente en hight
+
+---
+
+## Extracto de criterio (qué se aceptó, modificó o descartó)
+
+| Decisión | Detalle y motivo |
+|----------|------------------|
+| **Aceptado** | Mover los `12` archivos `*.spec.ts` a `apps/api/src/test/**` espejando `src/`, y documentar en [`ia/README.md`](../README.md) el flujo real `Gentle Shell` + Full Orquestación (`Gemini Neon High` como orquestador + `Gemini Hydrogen High` como subagente ejecutor) + metodología `ODD` (con exploración y verificación en paralelo). |
+| **Modificado** | Se ajustó `apps/api/jest.config.ts` (`testRegex`), `apps/api/tsconfig.build.json` (`exclude` con `src/test`) y la ruta relativa hacia `data/productos.csv` en `csv-import.spec.ts` para que el compilado `dist/` no empaque archivos de prueba. |
+| **Descartado** | Mantener las pruebas unitarias/HTTP colocadas junto al código fuente en `apps/api/src/**` y conservar en `ia/README.md` una descripción genérica de IA sin especificar roles, modelos ni `ODD`. |
+
+---
+
 ## 1. Reorganización de pruebas de la API (`apps/api/src/test/`)
 
 El candidato solicitó reorganizar todas las suites Jest de la API (`12` archivos `*.spec.ts`) para centralizarlas bajo `apps/api/src/test/`, manteniendo la misma jerarquía de carpetas del código fuente (`apps/api/src/`):

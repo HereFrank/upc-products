@@ -4,13 +4,31 @@ Este documento registra la solicitud del candidato para auditar de punta a punta
 
 ---
 
-## 1. Solicitud de auditoría E2E y confirmación
+## Prompts literales del candidato
 
-Tras completar la reorganización de las pruebas unitarias/HTTP en `apps/api/src/test/` y la documentación del flujo de trabajo en `ia/`, el candidato solicitó auditar el comportamiento real del sistema completo (PostgreSQL + API NestJS + Frontend Next.js con patrón BFF) en un navegador real sobre las rutas y reglas críticas (`HU-01` a `HU-04`, `HU-E2` y `HU-E3`), confirmando la ejecución con:
+**Prompt 1 — Solicitud de auditoría E2E con Playwright:**
 
-```text
-ok si procede
-```
+> Bueno aunque ya terminamos todo, creo podriamos hacer una buena auditoria de las rutas criticas funcionalidades principales de lo que hicimos, quizás podríamos hacer unos test end to end que verifiquen con playwright que se puede hacer todo lo que dice el spec de @PruebaTecnica_Productos_UPC.pdf no?
+
+**Prompt 2 — Confirmación para proceder:**
+
+> ok si procede
+
+---
+
+## Extracto de criterio (qué se aceptó, modificó o descartó)
+
+| Decisión | Detalle y motivo |
+|----------|------------------|
+| **Aceptado** | Implementar la auditoría E2E real en Chromium con Playwright (`7` escenarios en `apps/web/e2e/` cubriendo `HU-01` a `HU-04`, `HU-E2`, `HU-E3` y las correcciones a las trampas del PO). |
+| **Modificado** | Durante la ejecución se modificó `apps/web/next.config.ts` para soportar `NEXT_DIST_DIR` aislado (evitando colisión con un `next dev` abierto en `.next`) y se ajustó el selector de alertas del login a `page.locator('form').getByRole('alert')` porque Next.js App Router inyecta `<next-route-announcer role='alert'>` vacío. |
+| **Descartado** | Compartir el directorio `.next` de desarrollo con el servidor E2E o usar `page.getByRole('alert')` sin acotar al formulario (lo que provocaba colisiones con el anunciador de rutas de Next.js). |
+
+---
+
+## 1. Resumen de la auditoría E2E y confirmación
+
+Tras completar la reorganización de las pruebas unitarias/HTTP en `apps/api/src/test/` y la documentación del flujo de trabajo en `ia/`, la auditoría en navegador real (PostgreSQL + API NestJS + Frontend Next.js con patrón BFF) verificó las rutas y reglas críticas (`HU-01` a `HU-04`, `HU-E2` y `HU-E3`) con `7/7` escenarios aprobados en Chromium.
 
 ---
 

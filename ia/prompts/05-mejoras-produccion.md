@@ -4,6 +4,52 @@ Este documento registra la revisión técnica solicitada por el candidato tras c
 
 ---
 
+## Prompts literales del candidato
+
+**Prompt 1 — Observaciones iniciales sobre `useEffect`, PPR y estado de `ProductsCatalog`:**
+
+> ok perfecto para estas alturas ya tenemos la estructura de nuestro proyecto, cumplimos con los requeremientos funcionales principales asi como los extras, como estamos en una prueba con poco tiempo disponible creo este codigo funcional se puede considerar entregable, sin embargo hay ciertas cosas que tenemos que documentar y documentar como que se pueden y deberian mejorar si se considera este proyecto como un entregable para produccion, porque estoy notando muchas cosas que me parece se podrian mejorar 
+>
+> *Me parece estas usando los useEffect para hacer fetch de la data, eso es algo que me parece se puede mejorar, al trabajar con una de las ultimas versiones de next.js me parece que algunos de esos fecth que se hacen en el cliente con useEffect se pueden realizar en el servidor haciendo uso de una tecnica avanzada como partial prerendring (ppr) no? 
+>
+> *en el componente ProductsCatalog() hay demasiados estados en un mismo componente, eso genera una gran cantidad de re-renderizados, creo se podria mejorar quizás trabajando de una manera mas composable, haciendo hook, o quizás usando herramientas como tanstack query o tanstack table para mejorar los paginados, tablas, filtros que piensas? 
+>
+>
+>  para la parte de product-catalog estas usando Partial Pre-rendering (ppr) de next.js no?
+
+**Prompt 2 — Auditoría de versiones estables, Server Components y mejoras Frontend/Backend:**
+
+> si claro tambien hay que acotar alli, que no usaste la ultima version estable de next.js no? 
+> y revisa si para el resto de dependencias hiciste lo mismo lo importante es que usemos todas la ultimas versiones estables de los paquetes que estamos usando, ademas, en el front como estamos trabajando con next.js siempre lo ideal es intentar siempre que se puede trabajar con server components con sus estrategias modernas como PPR y que solo usemos los clients components cuando la complejidad de la logica asi realmente lo requiere. 
+>
+> Estas son buenas practicas a documentar y tener en cuenta investiga si me falto otra cosa tanto para el backend como para el frontend para documentarlo y dejarlo como mejoras para produccion
+
+**Prompt 3 — Carácter opcional de TanStack Query y alternativa nativa para reducir `useState` / re-renders:**
+
+> se tiene que especificar que agregar la libreria tanstack query es opcional y que solo es una alternativa recomendada tambien depende del proyecto y el contexto, sino puedes ofrecer otra alternativa a esa libreria que tendrias en mente para disminuir o mejorar esa cantidad excesivas de re-renders y usestate en un solo componente como produc catalog?
+
+**Prompt 4 — Verificación de persistencia documental:**
+
+> seguro esto ultimo que hablamos lo documentaste?
+
+**Prompt 5 — Revisión de prompts literales y trazabilidad:**
+
+> te dire algo estoy revisando  la seccion de prompts y la parte 3, 4 y 5 te falto poner los promtpts literales que puse para esa seccion recuerda que me dijeron: 
+> Los prompts utilizados, los planes generados y extractos relevantes de las conversaciones.
+> Qué aceptaste, qué modificaste y qué descartaste de lo que generó la IA, y por qué.
+
+---
+
+## Extracto de criterio (qué se aceptó, modificó o descartó)
+
+| Decisión | Detalle y motivo |
+|----------|------------------|
+| **Aceptado** | Auditar el código real verificando que [`ProductsPage`](../../apps/web/src/app/products/page.tsx) NO usa PPR (`next.config.ts` sin `experimental.ppr`/`cacheComponents`), que [`ProductsCatalog`](../../apps/web/src/components/products-catalog.tsx) tiene `19` `useState` + `3` `useEffect`, y que `next` (`15.5.29` vs `16.5.1`), `react` (`^19.1.0` vs `19.3.1`), `@nestjs/core` (`^11.1.0` vs `12.6.3`), `@prisma/client` (`6.19.3` vs `7.10.1`) y `typescript` (`5.8.3` vs `7.0.2`) quedaron en ramas previas estables; además de documentar mejoras de producción en Frontend/Backend e incorporar los prompts literales en `03`, `04` y `05`. |
+| **Modificado** | Se ajustó el enfoque documental de estado en Frontend para priorizar la alternativa nativa sin nuevas dependencias (`URL searchParams` + RSC, `useReducer`, composición por subcomponentes y `AbortController`) antes de proponer librerías externas. |
+| **Descartado** | Recomendar TanStack Query o TanStack Table como obligatorios, o asumir sin verificación que el proyecto usaba PPR o las versiones `latest` de sus dependencias. |
+
+---
+
 ## 1. Observaciones del candidato sobre la solución actual
 
 Durante la revisión crítica posterior a la auditoría E2E (`7/7` en Chromium), el candidato planteó evaluar y documentar las brechas existentes respecto a un entorno de producción real:
