@@ -130,7 +130,12 @@ Durante la revisión y verificación práctica del código generado por IA, se d
 | `ia/prompts/` | [`02-fase-2-extras.md`](./prompts/02-fase-2-extras.md) | Autorización explícita de Fase 2 (`ok procede con la fase 2`) y alcance de `HU-E1`, `HU-E2` y `HU-E3` |
 | `ia/prompts/` | [`03-ajustes-finales.md`](./prompts/03-ajustes-finales.md) | Reorganización de pruebas bajo `apps/api/src/test/` y documentación explícita del flujo `Gentle Shell` + Full Orquestación + `ODD` |
 | `ia/prompts/` | [`04-auditoria-e2e-playwright.md`](./prompts/04-auditoria-e2e-playwright.md) | Solicitud de auditoría E2E con Playwright sobre rutas críticas y confirmación explícita del candidato (`ok si procede`) |
+| `ia/prompts/` | [`05-mejoras-produccion.md`](./prompts/05-mejoras-produccion.md) | Revisión crítica de versiones `latest`, estado/fetch en Frontend y brechas de endurecimiento para paso a producción |
 | `ia/planes/` | [`00-analisis-y-plan-inicial.md`](./planes/00-analisis-y-plan-inicial.md) | Auditoría exhaustiva de las 16 trampas del PDF, las 20 anomalías del CSV, arquitectura del monorepo y plan por fases |
 | `ia/planes/` | [`01-implementacion-fase-1.md`](./planes/01-implementacion-fase-1.md) | Resumen técnico de la implementación de Fase 1 (`HU-01` a `HU-04`), contratos REST, BFF e historial de commits |
 | `ia/planes/` | [`02-extras-fase-2.md`](./planes/02-extras-fase-2.md) | Resumen técnico de Fase 2 (`HU-E1` suites HTTP/DI, `HU-E2` `/health` + Docker Compose, `HU-E3` selects dependientes) e historial de commits |
 | `ia/planes/` | [`03-auditoria-e2e-playwright.md`](./planes/03-auditoria-e2e-playwright.md) | Reporte técnico de la auditoría E2E en Chromium (`7/7` aprobados, aislamiento `NEXT_DIST_DIR`, puertos `3100`/`3101`, limpieza BD y commit `fd2e5b3`) |
+| `ia/planes/` | [`04-mejoras-produccion.md`](./planes/04-mejoras-produccion.md) | Auditoría de versiones instaladas vs `latest` estable, migración RSC/PPR + TanStack Query y endurecimiento Backend/Frontend para producción |
+
+> [!NOTE]
+> **Auditoría de paso a producción:** La entrega actual priorizó estabilidad comprobada (`Next.js 15.5.29`, `NestJS 11.2.12`, `Prisma 6.19.3`, `TypeScript 5.9.3`) para asegurar compatibilidad en una prueba acotada. La hoja de ruta hacia las ramas `latest` estables (`Next.js 16.5.1`, `React 19.3.1`, `NestJS 12.6.3`, `Prisma 7.10.1`, `TypeScript 7.0.2`), la refactorización de `ProductsCatalog` (`RSC + PPR` y `TanStack Query`) y el endurecimiento de seguridad/observabilidad están documentados en [`04-mejoras-produccion.md`](./planes/04-mejoras-produccion.md).

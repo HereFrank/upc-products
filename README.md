@@ -330,6 +330,20 @@ Las especificaciones originales del Product Owner en `PruebaTecnica_Productos_UP
     - Fechas inválidas o invertidas (`L101` `Id=115` `2026-02-30`, `L106` `Id=116` formato `15/03/2026 10:00` sin estándar ISO-8601 UTC explícito, `L111` `Id=117` `UpdatedDate < DateAdded`).
     - Error estructural de columnas (`L116` `Id=118` coma sin comillas que produce 10 columnas en vez de 9).
 
+### 6.3 Mejoras recomendadas para paso a producción
+
+La implementación actual prioriza estabilidad comprobada para el alcance de la prueba técnica (`Next.js 15.5.29`, `React 19.3.1`, `NestJS 11.2.12`, `Prisma 6.19.3`, `TypeScript 5.9.3`). Para un despliegue productivo continuo, se documentaron las siguientes líneas de evolución en [`ia/planes/04-mejoras-produccion.md`](./ia/planes/04-mejoras-produccion.md):
+
+- **Actualización progresiva de dependencias a ramas `latest` estables:**
+  - `Next.js` (`15.5.29` → **`16.5.1`** con `cacheComponents: true` / PPR estable), `React` (`^19.1.0` alineado a **`19.3.1`**), `NestJS` (`11.2.12` → **`12.6.3`**), `Prisma / @prisma/client` (`6.19.3` → **`7.10.1`** con `prisma.config.ts`, evitando `prisma@8.0.0-rc.42`), `TypeScript` (`5.9.3` → **`7.0.2`**) y `csv-parse` (`5.6.0` → **`7.0.3`**).
+- **Arquitectura Frontend (RSC/PPR + gestión de estado):**
+  - Mover la carga inicial de sesión (`cookies()`), categorías y primera página en [`apps/web/src/app/products/page.tsx`](./apps/web/src/app/products/page.tsx) a **React Server Components** con `<Suspense>` y PPR (`cacheComponents: true`), eliminando los 3 `useEffect` de fetch inicial en [`ProductsCatalog`](./apps/web/src/components/products-catalog.tsx).
+  - Descomponer `ProductsCatalog` (`19 useState` + `useRef`) en `CatalogFilters`, `ProductsTable` y `CatalogPagination` respaldados por **TanStack Query** (caché, deduplicación, `placeholderData` e invalidación sin control manual de race conditions) y **URL Search Params** (reservando TanStack Table solo si se añaden sort multi-columna, ocultamiento de columnas o virtualización).
+  - Agregar `error.tsx` / `loading.tsx` por segmento de ruta, validación CSRF (`Origin`/`Referer`) en Route Handlers BFF mutables y cabeceras HTTP de seguridad (`CSP`, `X-Frame-Options`, `Referrer-Policy`) en [`apps/web/next.config.ts`](./apps/web/next.config.ts).
+- **Endurecimiento Backend (NestJS + Prisma + PostgreSQL):**
+  - Incorporar `@nestjs/throttler` (especialmente en `POST /auth/login`), `helmet()` y `app.enableShutdownHooks()` en [`apps/api/src/main.ts`](./apps/api/src/main.ts), además de refresh tokens rotativos con revocación (`jti`/sesiones) frente al access token único de `1h`.
+  - Sumar logging estructurado JSON (`nestjs-pino`) correlacionado con `X-Request-Id`, contratos OpenAPI (`@nestjs/swagger`), migración de `package.json#prisma` a `prisma.config.ts`, paginación por cursor para catálogos masivos y pruebas de integración contra PostgreSQL efímero (Testcontainers).
+
 ---
 
 ## 7. Documentación relacionada (`ia/`)
@@ -340,7 +354,9 @@ Las especificaciones originales del Product Owner en `PruebaTecnica_Productos_UP
 - [`ia/prompts/02-fase-2-extras.md`](./ia/prompts/02-fase-2-extras.md) — Autorización de Fase 2 y alcance de las historias extra (`HU-E1` a `HU-E3`).
 - [`ia/prompts/03-ajustes-finales.md`](./ia/prompts/03-ajustes-finales.md) — Reorganización de pruebas de la API en `apps/api/src/test/` y documentación del flujo `Gentle Shell` + Full Orquestación + `ODD`.
 - [`ia/prompts/04-auditoria-e2e-playwright.md`](./ia/prompts/04-auditoria-e2e-playwright.md) — Solicitud de auditoría E2E con Playwright sobre rutas críticas y confirmación del candidato (`ok si procede`).
+- [`ia/prompts/05-mejoras-produccion.md`](./ia/prompts/05-mejoras-produccion.md) — Observaciones del candidato sobre versiones `latest`, estado/fetch en Frontend y mejoras de arquitectura para paso a producción.
 - [`ia/planes/00-analisis-y-plan-inicial.md`](./ia/planes/00-analisis-y-plan-inicial.md) — Auditoría completa del PDF y del CSV, más roadmap inicial.
 - [`ia/planes/01-implementacion-fase-1.md`](./ia/planes/01-implementacion-fase-1.md) — Resumen técnico de la arquitectura implementada en Fase 1 (`HU-01..HU-04`).
 - [`ia/planes/02-extras-fase-2.md`](./ia/planes/02-extras-fase-2.md) — Resumen técnico de Fase 2 (`HU-E1` suites HTTP/DI, `HU-E2` `/health` + Docker Compose, `HU-E3` selects dependientes) e historial de commits.
 - [`ia/planes/03-auditoria-e2e-playwright.md`](./ia/planes/03-auditoria-e2e-playwright.md) — Reporte técnico de la auditoría E2E en Chromium (`7/7` escenarios verificados, aislamiento de entorno, limpieza de BD y commit `fd2e5b3`).
+- [`ia/planes/04-mejoras-produccion.md`](./ia/planes/04-mejoras-produccion.md) — Auditoría verificada de versiones (`installed` vs `latest`), ruta de actualización y mejoras Frontend/Backend para producción.
